@@ -191,6 +191,7 @@ static int sync_multi(void) {
 
 /* ------------------------------------------------------------------ app self update */
 static AppUpdate s_upd;
+static int s_pending;       /* blocking work waits for the end of the frame: ui_splash draws frames of its own */
 
 static int upd_cb(void *ctx, double got, double total) {
     (void)ctx;
@@ -202,6 +203,15 @@ static int upd_cb(void *ctx, double got, double total) {
     snprintf(m, sizeof m, "Downloading the update... %.0f%%", total > 0 ? got * 100.0 / total : 0.0);
     ui_splash(m);
     return 0;
+}
+
+static void do_update(void);
+
+void views_run_pending(void) {
+    int p = s_pending;
+    s_pending = 0;
+    if (p == A_CHECK_UPDATE) views_update_check(false);
+    else if (p == A_UPDATE) do_update();
 }
 
 void views_update_check(bool quiet) {
@@ -798,8 +808,8 @@ static void run(int act, int arg, Row *r) {
             ui_push(V_SOURCES, 0);
             break;
         case A_QUIT: g_quit = true; break;
-        case A_CHECK_UPDATE: views_update_check(false); break;
-        case A_UPDATE: do_update(); break;
+        case A_CHECK_UPDATE: s_pending = A_CHECK_UPDATE; break;
+        case A_UPDATE: s_pending = A_UPDATE; break;
         case A_SAVE: do_save(); break;
         case A_RELOAD:
             if (g_loaded && load_source(&g_src)) { ui_rebuild(); ui_toast(COL_GOOD, "Reloaded"); }

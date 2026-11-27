@@ -106,6 +106,7 @@ void views_rescan(void);                               /* re-scan save sources (
 int  views_home_stats(char lines[][64], int max);
 int  views_home_fleet(int *types, int max);            /* owned submarine types, for the home banner */
 const char *views_status(void);                        /* last load problem, for the top screen */
+void views_run_pending(void);                         /* after ui_frame(): runs the update check / install asked for during the frame */
 void views_update_check(bool quiet);                  /* ask the update manifest, offer the install */
 void views_autoload(void);                             /* open the game's own save, or show the error view */      /* summary lines for the home screen (top) */
 

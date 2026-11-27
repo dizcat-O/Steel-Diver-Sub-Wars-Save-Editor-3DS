@@ -36,6 +36,7 @@ int main(int argc, char **argv) {
     while (aptMainLoop() && !g_quit) {
         hidScanInput();
         ui_frame();
+        views_run_pending();
     }
 
     net_exit();

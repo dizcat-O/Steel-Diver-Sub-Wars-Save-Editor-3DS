@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "size": 2438080,
-  "sha256": "d948380927cfac0e109b278554d94028c20f0c84213ad850cff84c3f942fdfa1",
+  "sha256": "2fb9685726b82613dfd0d97835a82f6dfedb201d12e1d0355b26a91609646bcc",
   "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor.cia",
-  "notes": "Online stats edits now stick (own card kept in step), auto update."
+  "notes": "Fix: crash when checking for updates from the Tools menu."
 }
