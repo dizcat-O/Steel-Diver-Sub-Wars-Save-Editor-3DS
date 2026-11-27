@@ -1,0 +1,25 @@
+# build output
+build/
+*.elf
+*.3dsx
+*.smdh
+*.cia
+*.map
+
+# downloaded tools (see README)
+tools/
+
+# art generated locally (game art must not be committed, see README "Art")
+data/
+assets/icon.png
+assets/banner.png
+assets/audio.wav
+gen/_sprites/
+
+# host test binaries
+tests/*.exe
+tests/*.obj
+tests/*.pdb
+tests/*.ilk
+tests/sim_out.txt
+__pycache__/

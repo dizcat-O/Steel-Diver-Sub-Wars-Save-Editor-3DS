@@ -1,0 +1,119 @@
+#---------------------------------------------------------------------------------
+# Dizcat's SDSW Save Editor - needs devkitARM + libctru + citro2d/citro3d (devkitPro "3ds-dev")
+#   make        -> SDSW-Save-Editor.3dsx (+ .smdh)
+#   make cia    -> SDSW-Save-Editor.cia  (uses tools/makerom + tools/bannertool)
+#---------------------------------------------------------------------------------
+.SUFFIXES:
+
+ifeq ($(strip $(DEVKITARM)),)
+$(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>devkitARM")
+endif
+
+TOPDIR ?= $(CURDIR)
+include $(DEVKITARM)/3ds_rules
+
+TARGET		:=	SDSW-Save-Editor
+BUILD		:=	build
+SOURCES		:=	source
+DATA		:=	data
+INCLUDES	:=	source
+
+APP_TITLE		:=	Dizcat's SDSW Save Editor
+APP_DESCRIPTION	:=	Full save editor for Steel Diver: Sub Wars
+APP_AUTHOR		:=	Dizcat
+ICON			:=	assets/icon.png
+BANNER_IMAGE	:=	assets/banner.png
+BANNER_AUDIO	:=	assets/audio.wav
+RSF				:=	app.rsf
+UNIQUE_ID		:=	0xF5D52
+PRODUCT_CODE	:=	CTR-HB-SDSE
+
+MAKEROM		:=	$(CURDIR)/tools/makerom/makerom.exe
+BANNERTOOL	:=	$(CURDIR)/tools/bannertool/bannertool-1.2.3-windows/bannertool.exe
+
+ARCH	:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+
+CFLAGS	:=	-g -Wall -Wextra -Wno-unused-parameter -O2 -mword-relocations \
+			-fomit-frame-pointer -ffunction-sections -std=gnu11 \
+			$(ARCH)
+
+CFLAGS	+=	$(INCLUDE) -D__3DS__
+
+ASFLAGS	:=	-g $(ARCH)
+LDFLAGS	=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+
+LIBS	:= -lcitro2d -lcitro3d -lctru -lm
+
+LIBDIRS	:= $(PORTLIBS) $(CTRULIB)
+
+#---------------------------------------------------------------------------------
+ifneq ($(BUILD),$(notdir $(CURDIR)))
+#---------------------------------------------------------------------------------
+
+export OUTPUT	:=	$(CURDIR)/$(TARGET)
+export TOPDIR	:=	$(CURDIR)
+
+export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) $(foreach dir,$(DATA),$(CURDIR)/$(dir))
+
+export DEPSDIR	:=	$(CURDIR)/$(BUILD)
+
+CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+
+BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
+
+export LD	:=	$(CC)
+
+export OFILES_BIN		:=	$(addsuffix .o,$(BINFILES))
+export OFILES_SOURCES	:=	$(CFILES:.c=.o)
+export OFILES			:=	$(OFILES_BIN) $(OFILES_SOURCES)
+export HFILES			:=	$(addsuffix .h,$(subst .,_,$(BINFILES)))
+
+export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
+			$(foreach dir,$(LIBDIRS),-I$(dir)/include) \
+			-I$(CURDIR)/$(BUILD)
+
+export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+
+export APP_ICON := $(TOPDIR)/$(ICON)
+
+export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
+
+.PHONY: all clean cia $(BUILD)
+
+all: $(BUILD)
+
+$(BUILD):
+	@mkdir -p $@
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+
+cia: all
+	@mkdir -p $(BUILD)
+	"$(BANNERTOOL)" makebanner -i "$(BANNER_IMAGE)" -a "$(BANNER_AUDIO)" -o $(BUILD)/banner.bnr
+	"$(BANNERTOOL)" makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i "$(ICON)" -f "visible,nosavebackups" -o $(BUILD)/icon.icn
+	"$(MAKEROM)" -f cia -o $(TARGET).cia -target t -exefslogo -elf $(TARGET).elf -rsf $(RSF) -banner $(BUILD)/banner.bnr -icon $(BUILD)/icon.icn -DAPP_TITLE="$(APP_TITLE)" -DAPP_PRODUCT_CODE="$(PRODUCT_CODE)" -DAPP_UNIQUE_ID="$(UNIQUE_ID)"
+	@echo built ... $(TARGET).cia
+
+clean:
+	@echo clean ...
+	@rm -fr $(BUILD) $(TARGET).3dsx $(TARGET).cia $(TARGET).smdh $(TARGET).elf
+
+#---------------------------------------------------------------------------------
+else
+
+DEPENDS	:=	$(OFILES:.o=.d)
+
+$(OUTPUT).3dsx	:	$(OUTPUT).elf $(OUTPUT).smdh
+
+$(OFILES_SOURCES) : $(HFILES)
+
+$(OUTPUT).elf	:	$(OFILES)
+
+%.t3x.o %_t3x.h :	%.t3x
+	@echo $(notdir $<)
+	@$(bin2o)
+
+-include $(DEPENDS)
+
+#---------------------------------------------------------------------------------
+endif
+#---------------------------------------------------------------------------------
