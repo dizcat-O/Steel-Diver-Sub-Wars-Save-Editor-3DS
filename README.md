@@ -26,9 +26,13 @@ Download `SDSW-Save-Editor.cia` from the [latest release](https://github.com/diz
 and install it with FBI, or install it straight from the console: in **FBI** open **Remote Install**, choose
 **Scan QR Code** and scan this code (it points at the latest release):
 
-<p align="center"><img src="docs/qr-fbi.png" alt="QR code for FBI: latest SDSW-Save-Editor.cia" width="220"></p>
+<p align="center"><img src="docs/qr-fbi.png" alt="QR code for FBI: latest SDSW-Save-Editor.cia" width="320"></p>
 
 `https://github.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/releases/latest/download/SDSW-Save-Editor.cia`
+
+The QR code only works in **FBI → Remote Install → Scan QR Code** (other apps do not install a CIA from a QR code).
+Scan it from a large, bright screen (open the image full size) and hold the 3DS steady. If it still fails, download the
+`.cia` on a computer, copy it to the SD card and install it from FBI → SD.
 
 The released build uses generated placeholder artwork (see "Art" below); the game's own pictures are not redistributed.
 If the Home menu keeps showing an old icon after an update, delete the old title in FBI (Titles) first and install again.
