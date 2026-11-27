@@ -1,6 +1,9 @@
 /* The screens of the editor: what each view lists and what each action does. */
 #include "ui.h"
 #include "gamedata.h"
+#include "net.h"
+#include "updater.h"
+#include "cia.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -116,6 +119,8 @@ static int match(const char *s, const char *f, int *v) {
 
 /* ------------------------------------------------------------------ load / save */
 
+static void sync_snapshot(void);
+
 static bool load_source(const SaveSource *src) {
     u8 *buf = NULL; u32 len = 0;
     char err[96] = "";
@@ -136,12 +141,104 @@ static bool load_source(const SaveSource *src) {
     g_src = *src;
     g_loaded = true;
     g_saved_rev = g_sv.rev;
+    sync_snapshot();
     if (g_sv.version != SV_GAME_VERSION) ui_toast(COL_BRASS, "Save version %lu (expected %d) - careful", (unsigned long)g_sv.version, SV_GAME_VERSION);
     return true;
 }
 
+
+/* ------------------------------------------------------------------ keep the player's own card and the totals in step
+ * The game keeps the player's online stats twice: save.multi.<stat> and save.multi.card000.<stat>. At every start it checks
+ * games == wins + losses + ties + quits on card000 (lowering quits if games is too small) and then copies card000's
+ * wins / losses / ties / quits back over the totals. So editing only the totals, or raising quits without games,
+ * is undone by the game. Before writing, whichever side was edited is copied to the other and games is raised. */
+static const char *const SYNC_KEYS[] = { "games", "wins", "losses", "ties", "quits", "kills", "killed", "hits", "shots", "allyhits", "distance", "points", "topconsec" };
+#define N_SYNC ((int)(sizeof SYNC_KEYS / sizeof SYNC_KEYS[0]))
+#define N_SYNC_CORE 5          /* games..quits: read from card000 by the game, created when missing */
+static int32_t s_orig_m[N_SYNC], s_orig_c[N_SYNC];
+
+static void sync_snapshot(void) {
+    for (int i = 0; i < N_SYNC; i++) {
+        s_orig_m[i] = sv_geti(&g_sv, kf("save.multi.%s", SYNC_KEYS[i]), 0);
+        s_orig_c[i] = sv_geti(&g_sv, kf("save.multi.card000.%s", SYNC_KEYS[i]), 0);
+    }
+}
+
+static int sync_multi(void) {
+    int changed = 0;
+    for (int i = 0; i < N_SYNC; i++) {
+        char mk[SV_NAME_MAX], ck[SV_NAME_MAX];
+        snprintf(mk, sizeof mk, "save.multi.%s", SYNC_KEYS[i]);
+        snprintf(ck, sizeof ck, "save.multi.card000.%s", SYNC_KEYS[i]);
+        int hm = sv_find_int(&g_sv, mk) != NULL, hc = sv_find_int(&g_sv, ck) != NULL;
+        int32_t m = sv_geti(&g_sv, mk, 0), c = sv_geti(&g_sv, ck, 0);
+        if (hm && m != s_orig_m[i]) {                         /* the total was edited: the card follows */
+            if ((hc || i < N_SYNC_CORE) && c != m) { sv_seti(&g_sv, ck, m); changed++; }
+        } else if (hc && c != s_orig_c[i]) {                  /* the card was edited: the total follows */
+            if (m != c) { sv_seti(&g_sv, mk, c); changed++; }
+        } else if (i < N_SYNC_CORE && !hc) {                  /* the game reads these from the card: give it the totals */
+            sv_seti(&g_sv, ck, m); changed++;
+        }
+    }
+    int64_t sum = (int64_t)sv_geti(&g_sv, "save.multi.wins", 0) + sv_geti(&g_sv, "save.multi.losses", 0) +
+                  sv_geti(&g_sv, "save.multi.ties", 0) + sv_geti(&g_sv, "save.multi.quits", 0);
+    if (sum > INT32_MAX) sum = INT32_MAX;
+    if (sv_geti(&g_sv, "save.multi.games", 0) < sum) { sv_seti(&g_sv, "save.multi.games", (int32_t)sum); changed++; }
+    if (sv_geti(&g_sv, "save.multi.card000.games", 0) < sum) { sv_seti(&g_sv, "save.multi.card000.games", (int32_t)sum); changed++; }
+    return changed;
+}
+
+
+/* ------------------------------------------------------------------ app self update */
+static AppUpdate s_upd;
+
+static int upd_cb(void *ctx, double got, double total) {
+    (void)ctx;
+    static u64 last;
+    u64 now = svcGetSystemTick();
+    if (now - last < 20000000ULL) return 0;                 /* ~75 ms */
+    last = now;
+    char m[64];
+    snprintf(m, sizeof m, "Downloading the update... %.0f%%", total > 0 ? got * 100.0 / total : 0.0);
+    ui_splash(m);
+    return 0;
+}
+
+void views_update_check(bool quiet) {
+    if (!quiet) { ui_splash("Looking for updates..."); ui_splash("Looking for updates..."); }
+    uint8_t *buf; size_t len;
+    char err[200] = "";
+    if (net_get(APP_MANIFEST_URL, &buf, &len, 64 * 1024, NULL, NULL, err, sizeof err) != 0) {
+        if (!quiet) ui_toast(COL_BAD, "Update check failed: %s", err);
+        return;
+    }
+    int rc = updater_parse((const char *)buf, len, &s_upd, err, sizeof err);
+    free(buf);
+    if (rc != 0) { if (!quiet) ui_toast(COL_BAD, "Update check failed: %s", err); return; }
+    if (version_cmp(s_upd.version, APP_VERSION) <= 0) { if (!quiet) ui_toast(COL_GOOD, "Up to date (v%s)", APP_VERSION); return; }
+    char msg[300];
+    snprintf(msg, sizeof msg, "Version %s is out (you have %s).\n%s\nInstall it now?", s_upd.version, APP_VERSION, s_upd.notes);
+    ui_confirm("Update available", msg, A_UPDATE, 0);
+}
+
+static void do_update(void) {
+    ui_splash("Downloading the update...");
+    ui_splash("Downloading the update...");
+    uint8_t *buf; size_t len;
+    char err[200] = "";
+    if (net_get(s_upd.url, &buf, &len, 8 * 1024 * 1024, upd_cb, NULL, err, sizeof err) != 0) { ui_toast(COL_BAD, "Download failed: %s", err); return; }
+    if (updater_check_cia(&s_upd, buf, len, err, sizeof err) != 0) { free(buf); ui_toast(COL_BAD, "Update refused: %s", err); return; }
+    ui_splash("Installing the update...");
+    ui_splash("Installing the update...");
+    int rc = cia_install(buf, len, err, sizeof err);
+    free(buf);
+    if (rc != 0) { ui_toast(COL_BAD, "Install failed: %s", err); return; }
+    ui_confirm("Updated!", "The new version is installed. Quit and open the editor again from the HOME menu.", A_NONE, 0);
+}
+
 static void do_save(void) {
     if (!g_loaded) return;
+    int synced = sync_multi();
     char err[96] = "";
     uint32_t need = sv_size(&g_sv);
     u8 *buf = (u8 *)malloc(need);
@@ -170,7 +267,8 @@ static void do_save(void) {
     }
     free(buf);
     g_saved_rev = g_sv.rev;
-    ui_toast(COL_GOOD, "Saved %lu bytes. Backup kept.", (unsigned long)n);
+    sync_snapshot();
+    ui_toast(COL_GOOD, "Saved %lu bytes. Backup kept.%s", (unsigned long)n, synced ? " Own card synced." : "");
 }
 
 void views_autoload(void) {
@@ -607,6 +705,7 @@ static void build_tools(View *v) {
     row_header(v, "BATCH");
     row_action(v, "Unlock EVERYTHING", A_EVERYTHING, 0, "Unlock all subs, crew and patterns, max the medals and totals. Continue?")->flags |= RF_DANGER;
     row_header(v, "SESSION");
+    row_action(v, "Check for updates", A_CHECK_UPDATE, 0, "Look for a newer version of this editor (v" APP_VERSION " installed). It also checks at startup.");
     row_action(v, "About", A_ABOUT, 0, "");
     row_action(v, "Quit", A_QUIT, 0, "Leave the editor");
 }
@@ -699,6 +798,8 @@ static void run(int act, int arg, Row *r) {
             ui_push(V_SOURCES, 0);
             break;
         case A_QUIT: g_quit = true; break;
+        case A_CHECK_UPDATE: views_update_check(false); break;
+        case A_UPDATE: do_update(); break;
         case A_SAVE: do_save(); break;
         case A_RELOAD:
             if (g_loaded && load_source(&g_src)) { ui_rebuild(); ui_toast(COL_GOOD, "Reloaded"); }

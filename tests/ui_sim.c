@@ -216,6 +216,28 @@ int main(void) {
     ui_set_root(V_CARDS, 0); settle_all();
     CHECK(find_row("Card 002") >= 0, "card rows listed");
 
+    /* ---- the game re-derives the own card: editing quits alone would be undone, so save keeps card000 and games in step ---- */
+    sv_seti(&g_sv, "save.multi.quits", 1000000);
+    sv_seti(&g_sv, "save.multi.wins", 120);
+    views_confirmed(A_SAVE, 0);
+    {
+        Save *chk = (Save *)malloc(sizeof(Save));
+        CHECK(sv_parse(chk, g_disk, g_disk_len) == 0, "saved file parses");
+        CHECK(sv_geti(chk, "save.multi.card000.quits", -1) == 1000000, "card000 quits follows the total (%ld)", (long)sv_geti(chk, "save.multi.card000.quits", -1));
+        CHECK(sv_geti(chk, "save.multi.card000.wins", -1) == 120, "card000 wins follows the total");
+        int64_t sum = (int64_t)sv_geti(chk, "save.multi.wins", 0) + sv_geti(chk, "save.multi.losses", 0) + sv_geti(chk, "save.multi.ties", 0) + sv_geti(chk, "save.multi.quits", 0);
+        CHECK(sv_geti(chk, "save.multi.games", 0) >= sum && sv_geti(chk, "save.multi.card000.games", 0) >= sum, "games >= wins+losses+ties+quits");
+        free(chk);
+    }
+    sv_seti(&g_sv, "save.multi.card000.losses", 77);                       /* edited on the card side: the total follows */
+    views_confirmed(A_SAVE, 0);
+    {
+        Save *chk = (Save *)malloc(sizeof(Save));
+        sv_parse(chk, g_disk, g_disk_len);
+        CHECK(sv_geti(chk, "save.multi.losses", -1) == 77, "total losses follows the card");
+        free(chk);
+    }
+
     /* ---- quit flow ---- */
     ui_set_root(V_HOME, 0); settle_all();
     press(KEY_B);

@@ -59,6 +59,12 @@ u32 col_mix(u32 a, u32 b, float t) { (void)b; (void)t; return a; }
 
 #endif
 
+/* ---------------------------------------------------------------- fake network / installer */
+int net_get(const char *url, uint8_t **buf, size_t *len, size_t max_len, int (*cb)(void *, double, double), void *ctx, char *err, size_t errsz) {
+    (void)url; (void)buf; (void)len; (void)max_len; (void)cb; (void)ctx; snprintf(err, errsz, "offline"); return -1;
+}
+int cia_install(const uint8_t *buf, size_t len, char *err, size_t errsz) { (void)buf; (void)len; snprintf(err, errsz, "no AM"); return -1; }
+
 /* ---------------------------------------------------------------- fake storage */
 static unsigned char *g_disk; static unsigned g_disk_len;
 static unsigned char *g_bak; static unsigned g_bak_len;

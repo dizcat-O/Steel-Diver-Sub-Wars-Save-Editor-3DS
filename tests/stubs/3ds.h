@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <time.h>
+static inline uint64_t svcGetSystemTick(void) { return 0; }
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64; typedef int32_t s32;
 typedef u32 Result;
 typedef u32 Handle;

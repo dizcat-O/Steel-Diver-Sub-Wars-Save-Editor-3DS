@@ -26,3 +26,6 @@ tests/*.ilk
 tests/sim_out.txt
 tests/_shots/
 __pycache__/
+
+# the in-app updater downloads this one
+!update/*.cia

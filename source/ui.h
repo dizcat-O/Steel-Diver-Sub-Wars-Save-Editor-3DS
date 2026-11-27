@@ -55,7 +55,7 @@ enum {
     A_NONE = 0, A_PICK_SOURCE, A_RESCAN, A_QUIT, A_SAVE, A_RELOAD, A_SET_RANK, A_SUBS_ALL, A_SUBS_RESET,
     A_CREW_ALL, A_CREW_NONE, A_PATTERNS_ALL, A_SINGLE_MAX, A_SINGLE_ADD, A_MULTI_MAX, A_EVERYTHING,
     A_BACKUP_NOW, A_RESTORE, A_RAW_FILTER, A_RAW_ADD, A_RAW_PAGE, A_DEL_KEY, A_DEL_ARR, A_ABOUT,
-    A_CARD_MAX, A_GOTO_SOURCES, A_HOOK_SUBUNLOCK, A_HOOK_SUBOWNED, A_HOOK_CREW, A_ARR_RESIZE
+    A_CARD_MAX, A_GOTO_SOURCES, A_HOOK_SUBUNLOCK, A_HOOK_SUBOWNED, A_HOOK_CREW, A_ARR_RESIZE, A_UPDATE, A_CHECK_UPDATE
 };
 
 /* ---- shared application state ---- */
@@ -106,6 +106,7 @@ void views_rescan(void);                               /* re-scan save sources (
 int  views_home_stats(char lines[][64], int max);
 int  views_home_fleet(int *types, int max);            /* owned submarine types, for the home banner */
 const char *views_status(void);                        /* last load problem, for the top screen */
+void views_update_check(bool quiet);                  /* ask the update manifest, offer the install */
 void views_autoload(void);                             /* open the game's own save, or show the error view */      /* summary lines for the home screen (top) */
 
 #endif

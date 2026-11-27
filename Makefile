@@ -16,6 +16,7 @@ TARGET		:=	SDSW-Save-Editor
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data
+ROMFS		:=	romfs
 INCLUDES	:=	source
 
 APP_TITLE		:=	Dizcat's SDSW Save Editor
@@ -26,7 +27,7 @@ BANNER_IMAGE	:=	assets/banner.png
 BANNER_AUDIO	:=	assets/audio.wav
 RSF				:=	app.rsf
 VERSION_MAJOR	:=	1
-VERSION_MINOR	:=	0
+VERSION_MINOR	:=	1
 VERSION_MICRO	:=	0
 UNIQUE_ID		:=	0xF5D52
 PRODUCT_CODE	:=	CTR-HB-SDSE
@@ -40,12 +41,12 @@ CFLAGS	:=	-g -Wall -Wextra -Wno-unused-parameter -O2 -mword-relocations \
 			-fomit-frame-pointer -ffunction-sections -std=gnu11 \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -D__3DS__
+CFLAGS	+=	$(INCLUDE) -D__3DS__ -DAPP_VERSION=\"$(VERSION_MAJOR).$(VERSION_MINOR).$(VERSION_MICRO)\"
 
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS	:= -lcitro2d -lcitro3d -lctru -lm
+LIBS	:= -lcitro2d -lcitro3d -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lctru -lm
 
 LIBDIRS	:= $(PORTLIBS) $(CTRULIB)
 
@@ -76,6 +77,8 @@ export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 			-I$(CURDIR)/$(BUILD)
 
 export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+
+export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 
 export APP_ICON := $(TOPDIR)/$(ICON)
 

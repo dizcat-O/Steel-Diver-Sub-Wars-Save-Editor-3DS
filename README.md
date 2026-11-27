@@ -119,3 +119,15 @@ arrays (name\0 + u32 count + i32[])`. It was reverse engineered from the game's 
 
 GPL-3.0-or-later, see `LICENSE`. `app.rsf` is derived from the [Checkpoint](https://github.com/FlagBrew/Checkpoint)
 build files (GPL-3.0). `makerom` and `bannertool` are downloaded from their own projects and are not redistributed here.
+
+## Updates
+
+At startup the editor looks at `update/app.json` on the main branch and offers to install a newer CIA (Tools > Check for updates does it
+on demand). The download is checked against the size and SHA-256 of the manifest. To release: raise `VERSION_*` in the `Makefile`,
+build, run `python scripts/publish_update.py "notes"` and push `update/`.
+
+## Online stats
+
+The game keeps the player's online stats twice (`save.multi.<stat>` and `save.multi.card000.<stat>`) and, at every start, forces
+`games = wins + losses + ties + quits` and copies the own card back over the totals. When you save, the editor keeps both in step
+(whichever side you edited wins) and raises `games` if needed, so edited stats such as quits stay.
