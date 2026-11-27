@@ -91,7 +91,7 @@ $(BUILD):
 
 cia: all
 	@mkdir -p $(BUILD)
-	"$(BANNERTOOL)" makebanner -i "$(BANNER_IMAGE)" -a "$(BANNER_AUDIO)" -o $(BUILD)/banner.bnr
+	if [ -f assets/banner.bnr ]; then cp assets/banner.bnr $(BUILD)/banner.bnr; else "$(BANNERTOOL)" makebanner -i "$(BANNER_IMAGE)" -a "$(BANNER_AUDIO)" -o $(BUILD)/banner.bnr; fi
 	"$(BANNERTOOL)" makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i "$(ICON)" -f "visible,nosavebackups" -o $(BUILD)/icon.icn
 	"$(MAKEROM)" -f cia -o $(TARGET).cia -target t -exefslogo -ver $(shell echo $$(($(VERSION_MAJOR)*1024+$(VERSION_MINOR)*16+$(VERSION_MICRO)))) -elf $(TARGET).elf -rsf $(RSF) -banner $(BUILD)/banner.bnr -icon $(BUILD)/icon.icn -DAPP_TITLE="$(APP_TITLE)" -DAPP_PRODUCT_CODE="$(PRODUCT_CODE)" -DAPP_UNIQUE_ID="$(UNIQUE_ID)"
 	@echo built ... $(TARGET).cia

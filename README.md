@@ -93,7 +93,12 @@ A clone builds with generated placeholder art. If you own the game you can extra
 ```powershell
 python gen/gen_sprites.py --ui <path to extracted UI textures>      # expects common_sub_icons/, common_crew_icons/, ...
 python gen/gen_assets.py --logo <path>/mode_title_u/logo.png
+python gen/gen_banner.py --exefs <folder with the game's banner.bin and icon.bin>
 ```
+
+`gen_banner.py` rebuilds the Home menu icon and the 3D banner from the game's own ones, recolored purple and lettered
+"Dizcat's SDSW Save Editor" (it decodes / re-encodes the PICA200 ETC1 textures, see `gen/pica_tex.py`). Without it the
+build uses the original drawn icon and a flat banner.
 
 `gen/gen_gamedata.py` regenerates `source/gamedata.c` (submarine / crew names, rank table) from decoded game XML; the
 generated file is committed so this step is optional.
