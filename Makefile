@@ -25,6 +25,9 @@ ICON			:=	assets/icon.png
 BANNER_IMAGE	:=	assets/banner.png
 BANNER_AUDIO	:=	assets/audio.wav
 RSF				:=	app.rsf
+VERSION_MAJOR	:=	1
+VERSION_MINOR	:=	0
+VERSION_MICRO	:=	0
 UNIQUE_ID		:=	0xF5D52
 PRODUCT_CODE	:=	CTR-HB-SDSE
 
@@ -90,7 +93,7 @@ cia: all
 	@mkdir -p $(BUILD)
 	"$(BANNERTOOL)" makebanner -i "$(BANNER_IMAGE)" -a "$(BANNER_AUDIO)" -o $(BUILD)/banner.bnr
 	"$(BANNERTOOL)" makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i "$(ICON)" -f "visible,nosavebackups" -o $(BUILD)/icon.icn
-	"$(MAKEROM)" -f cia -o $(TARGET).cia -target t -exefslogo -elf $(TARGET).elf -rsf $(RSF) -banner $(BUILD)/banner.bnr -icon $(BUILD)/icon.icn -DAPP_TITLE="$(APP_TITLE)" -DAPP_PRODUCT_CODE="$(PRODUCT_CODE)" -DAPP_UNIQUE_ID="$(UNIQUE_ID)"
+	"$(MAKEROM)" -f cia -o $(TARGET).cia -target t -exefslogo -ver $(shell echo $$(($(VERSION_MAJOR)*1024+$(VERSION_MINOR)*16+$(VERSION_MICRO)))) -elf $(TARGET).elf -rsf $(RSF) -banner $(BUILD)/banner.bnr -icon $(BUILD)/icon.icn -DAPP_TITLE="$(APP_TITLE)" -DAPP_PRODUCT_CODE="$(PRODUCT_CODE)" -DAPP_UNIQUE_ID="$(UNIQUE_ID)"
 	@echo built ... $(TARGET).cia
 
 clean:
