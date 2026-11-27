@@ -22,17 +22,19 @@ Captured on a real New 3DS (build with the game's artwork):
 
 ## Install on your 3DS
 
-Download `SDSW-Save-Editor.cia` from the [latest release](https://github.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/releases/latest)
-and install it with FBI, or install it straight from the console: in **FBI** open **Remote Install**, choose
-**Scan QR Code** and scan this code (it points at the latest release):
+Download `SDSW-Save-Editor.cia` from the [latest release](https://github.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/releases/latest),
+or install it straight from the console with a QR code. In **FBI** open **Remote Install**, choose **Scan QR Code**
+and scan this code:
 
-<p align="center"><img src="docs/qr-fbi.png" alt="QR code for FBI: latest SDSW-Save-Editor.cia" width="320"></p>
+<p align="center"><img src="docs/qr-fbi.png" alt="QR code: https://is.gd/sdsw_editor" width="300"></p>
 
+The code holds the short link `https://is.gd/sdsw_editor`, which redirects to
 `https://github.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/releases/latest/download/SDSW-Save-Editor.cia`
+(always the newest release). The link is short on purpose: the code is only 25x25 squares, so the low-resolution 3DS
+camera reads it easily. Any app that can download a URL from a QR code (not only FBI) can use the same link.
 
-The QR code only works in **FBI → Remote Install → Scan QR Code** (other apps do not install a CIA from a QR code).
-Scan it from a large, bright screen (open the image full size) and hold the 3DS steady. If it still fails, download the
-`.cia` on a computer, copy it to the SD card and install it from FBI → SD.
+Tips: show the code on a large bright screen, fill the camera view with it and hold the 3DS steady.
+If scanning does not work, download the `.cia` on a computer, copy it to the SD card and install it from FBI → SD.
 
 The released build uses generated placeholder artwork (see "Art" below); the game's own pictures are not redistributed.
 If the Home menu keeps showing an old icon after an update, delete the old title in FBI (Titles) first and install again.
