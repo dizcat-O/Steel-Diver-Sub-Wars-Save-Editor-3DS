@@ -11,6 +11,17 @@ checksum. A backup of the stored save is made before **every** write, and the wr
 
 ## Screenshots
 
+Captured on a real New 3DS (build with the game's artwork):
+
+<table>
+<tr>
+<td><img src="docs/screenshots/device-home.png" alt="Home on a 3DS" width="380"></td>
+<td><img src="docs/screenshots/device-subs.png" alt="Submarines on a 3DS" width="380"></td>
+</tr>
+</table>
+
+More screens, rendered from the UI code with the placeholder art:
+
 <table>
 <tr>
 <td><img src="docs/screenshots/home.png" alt="Home" width="380"></td>
@@ -38,7 +49,7 @@ checksum. A backup of the stored save is made before **every** write, and the wr
 </tr>
 </table>
 
-These images are rendered from the app's real UI code (`tests/shot.c` records the draw calls of `ui.c` / `views.c`,
+The rendered images above are made from the app's real UI code (`tests/shot.c` records the draw calls of `ui.c` / `views.c`,
 `tests/render_shots.py` paints them) with the placeholder art and a stand-in font, on made-up save data. On a console the
 text uses the 3DS system font and, in a build made with the game's textures, the game's own pictures.
 
