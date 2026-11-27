@@ -9,6 +9,39 @@ checksum. A backup of the stored save is made before **every** write, and the wr
 > Unofficial fan project, not affiliated with Nintendo or Vitei. Steel Diver is a trademark of its owners.
 > Back up your save before using any save editor. Editing online-facing values (rank, stats) may be detectable.
 
+## Screenshots
+
+<table>
+<tr>
+<td><img src="docs/screenshots/home.png" alt="Home" width="380"></td>
+<td><img src="docs/screenshots/subs.png" alt="Submarines" width="380"></td>
+</tr>
+<tr>
+<td align="center">Home: save summary, fleet banner, category tiles</td>
+<td align="center">Submarines: unlocked / owned state per type</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/crew.png" alt="Crew" width="380"></td>
+<td><img src="docs/screenshots/numpad.png" alt="Keypad" width="380"></td>
+</tr>
+<tr>
+<td align="center">Crew roster with toggles</td>
+<td align="center">Touch keypad for exact values</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/sub.png" alt="Submarine detail" width="380"></td>
+<td><img src="docs/screenshots/raw.png" alt="Raw editor" width="380"></td>
+</tr>
+<tr>
+<td align="center">Submarine detail: status, record, crew slots</td>
+<td align="center">Raw editor: every key, with filter</td>
+</tr>
+</table>
+
+These images are rendered from the app's real UI code (`tests/shot.c` records the draw calls of `ui.c` / `views.c`,
+`tests/render_shots.py` paints them) with the placeholder art and a stand-in font, on made-up save data. On a console the
+text uses the 3DS system font and, in a build made with the game's textures, the game's own pictures.
+
 ## Install on your 3DS
 
 Download `SDSW-Save-Editor.cia` from the [latest release](https://github.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/releases/latest)
@@ -85,6 +118,7 @@ generated file is committed so this step is optional.
 
 * `tests/build_tests.bat` then `python tests/test_core.py` - the C save container (`source/save.c`) against an independent
   Python implementation of the format (byte-exact round trips, edits, corruption, big saves). Needs MSVC.
+* `tests/build_shots.bat` + `python tests/render_shots.py` - regenerates `docs/screenshots/`.
 * `tests/build_sim.bat` - headless simulation of the whole UI logic (`ui.c`, `views.c`) with stubbed hardware: it presses
   buttons, taps the keypad and checks the resulting save data.
 
