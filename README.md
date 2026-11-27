@@ -104,12 +104,6 @@ generated file is committed so this step is optional.
 `docs/SAVE_FORMAT.md`: file `/save` = `u32 crc32 | u32 version (27) | u32 nInts | u32 nArrays | ints (name\0 + i32) |
 arrays (name\0 + u32 count + i32[])`. It was reverse engineered from the game's `sysSaveDataSave / Load` natives.
 
-## Known limits
-
-* The meaning of a few keys is inferred from the game scripts (play time unit, the three pattern colors, medal numbering).
-  Use the **Raw editor** for anything not covered, and keep the automatic backups.
-* Submarine types 37-39 (COM drone, minnow, mini-boss) have no icon in the game.
-
 ## License
 
 GPL-3.0-or-later, see `LICENSE`. `app.rsf` is derived from the [Checkpoint](https://github.com/FlagBrew/Checkpoint)
