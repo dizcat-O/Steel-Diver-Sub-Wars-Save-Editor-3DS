@@ -157,6 +157,18 @@ static const char *const SYNC_KEYS[] = { "games", "wins", "losses", "ties", "qui
 #define N_SYNC_CORE 5          /* games..quits: read from card000 by the game, created when missing */
 static int32_t s_orig_m[N_SYNC], s_orig_c[N_SYNC];
 
+/* The Combat Record screen does not show a stored value for "Disconnects": it computes
+ * Disconnects = games - wins - losses - ties - quits. Editing it therefore means moving games. */
+/* save.multi.distance holds an IEEE float (kilometres): the game prints the cell with "%4.2f km". */
+static float bits_km(int32_t b) { float f; memcpy(&f, &b, sizeof f); return f; }
+static int32_t km_bits(float km) { int32_t b; memcpy(&b, &km, sizeof b); return b; }
+
+static int64_t disc_value(void) {
+    int64_t d = (int64_t)sv_geti(&g_sv, "save.multi.games", 0) - sv_geti(&g_sv, "save.multi.wins", 0) - sv_geti(&g_sv, "save.multi.losses", 0) -
+                sv_geti(&g_sv, "save.multi.ties", 0) - sv_geti(&g_sv, "save.multi.quits", 0);
+    return d < 0 ? 0 : d;
+}
+
 static void sync_snapshot(void) {
     for (int i = 0; i < N_SYNC; i++) {
         s_orig_m[i] = sv_geti(&g_sv, kf("save.multi.%s", SYNC_KEYS[i]), 0);
@@ -352,16 +364,19 @@ static void max_single(void) {
 }
 
 static const struct { const char *key, *label; int32_t big; } MULTI_STATS[] = {
-    { "games", "Games played", 5000 }, { "wins", "Wins", 4000 }, { "losses", "Losses", -1 }, { "ties", "Ties", -1 },
-    { "quits", "Quits", -1 }, { "kills", "Kills", 99999 }, { "killed", "Times sunk", -1 }, { "hits", "Torpedo hits", 99999 },
-    { "shots", "Torpedoes fired", 99999 }, { "allyhits", "Friendly hits", -1 }, { "distance", "Distance travelled", 9999999 },
+    { "games", "Total battles", 5000 }, { "wins", "Wins", 4000 }, { "losses", "Losses", -1 }, { "ties", "Ties", -1 },
+    { "quits", "Drops (quit mid-battle)", -1 }, { "kills", "Kills", 99999 }, { "killed", "Times sunk", -1 }, { "hits", "Torpedo hits", 99999 },
+    { "shots", "Torpedoes fired", 99999 }, { "allyhits", "Friendly hits", -1 }, { "distance", "Distance travelled", 99999 },
     { "points", "Points (match)", -1 }, { "topconsec", "Best win streak", 99 },
 };
 #define N_MULTI_STATS ((int)(sizeof MULTI_STATS / sizeof MULTI_STATS[0]))
 
 static void max_multi(void) {
-    for (int i = 0; i < N_MULTI_STATS; i++)
-        if (MULTI_STATS[i].big >= 0) sv_seti(&g_sv, kf("save.multi.%s", MULTI_STATS[i].key), MULTI_STATS[i].big);
+    for (int i = 0; i < N_MULTI_STATS; i++) {
+        if (MULTI_STATS[i].big < 0) continue;
+        int32_t big = !strcmp(MULTI_STATS[i].key, "distance") ? km_bits((float)MULTI_STATS[i].big) : MULTI_STATS[i].big;
+        sv_seti(&g_sv, kf("save.multi.%s", MULTI_STATS[i].key), big);
+    }
     sv_seti(&g_sv, "save.multi.points", GD_XP[GD_NUM_LEVELS - 1]);
 }
 
@@ -369,7 +384,7 @@ static const struct { const char *key, *label; } CARD_FIELDS[] = {
     { "id", "Player id" }, { "pid", "Principal id" }, { "mii", "Mii slot" }, { "sub", "Favourite sub (type)" },
     { "team", "Team" }, { "games", "Games" }, { "wins", "Wins" }, { "losses", "Losses" }, { "ties", "Ties" },
     { "quits", "Quits" }, { "kills", "Kills" }, { "killed", "Times sunk" }, { "hits", "Hits" }, { "shots", "Shots" },
-    { "allyhits", "Friendly hits" }, { "distance", "Distance" }, { "points", "Points" }, { "topconsec", "Best streak" },
+    { "allyhits", "Friendly hits" }, { "distance", "Distance (float bits)" }, { "points", "Points" }, { "topconsec", "Best streak" },
     { "block", "Blocked" }, { "favorite", "Favourite" }, { "isguest", "Guest" },
     { "year", "Met: year" }, { "month", "Met: month" }, { "day", "Met: day" }, { "hour", "Met: hour" }, { "minute", "Met: minute" },
 };
@@ -558,8 +573,22 @@ static void build_multi(View *v) {
     row_action(v, "Max out totals", A_MULTI_MAX, 0, "Raise the main totals and set the top rank. Losses stay untouched.");
     row_header(v, "TOTALS");
     row_int(v, "Online points", "save.multi.points", -1, 0, 99999999, 100, "Rank is derived from this value.");
-    for (int i = 0; i < N_MULTI_STATS; i++)
-        row_int(v, MULTI_STATS[i].label, kf("save.multi.%s", MULTI_STATS[i].key), -1, 0, INT32_MAX, 1, "");
+    for (int i = 0; i < N_MULTI_STATS; i++) {
+        if (!strcmp(MULTI_STATS[i].key, "distance")) {
+            char dl[48];
+            snprintf(dl, sizeof dl, "Distance: %.2f km", (double)bits_km(sv_geti(&g_sv, "save.multi.distance", 0)));
+            row_action(v, dl, A_SET_DIST, 0, "Edit the distance sailed, in whole kilometres (stored as a float, like the game does).");
+            continue;
+        }
+        row_int(v, MULTI_STATS[i].label, kf("save.multi.%s", MULTI_STATS[i].key), -1, 0, INT32_MAX, 1,
+                !strcmp(MULTI_STATS[i].key, "quits") ? "Counted apart from the 'Disconnects' of the Combat Record screen." :
+                !strcmp(MULTI_STATS[i].key, "games") ? "The Combat Record shows Disconnects = battles - wins - losses - draws - drops." : "");
+        if (!strcmp(MULTI_STATS[i].key, "quits")) {
+            char dl[48];
+            snprintf(dl, sizeof dl, "Disconnects shown: %lld", (long long)disc_value());
+            row_action(v, dl, A_SET_DISC, 0, "Edit the 'Disconnects' number of the game's Combat Record (changes Total battles).");
+        }
+    }
     static const struct { const char *k, *l; } extra[] = {
         { "save.multi.topconsecsub", "Best streak: sub" }, { "save.multi.totalplayers", "Players met" },
         { "save.multi.sessionplaycount", "Sessions" }, { "save.multi.gamesv3", "Games (v3 counter)" },
@@ -808,6 +837,12 @@ static void run(int act, int arg, Row *r) {
             ui_push(V_SOURCES, 0);
             break;
         case A_QUIT: g_quit = true; break;
+        case A_SET_DIST:
+            ui_prompt_number("Distance sailed (km)", (int32_t)bits_km(sv_geti(&g_sv, "save.multi.distance", 0)), 0, 99999999, A_SET_DIST, 0);
+            break;
+        case A_SET_DISC:
+            ui_prompt_number("Disconnects (as shown in game)", (int32_t)(disc_value() > INT32_MAX ? INT32_MAX : disc_value()), 0, INT32_MAX, A_SET_DISC, 0);
+            break;
         case A_CHECK_UPDATE: s_pending = A_CHECK_UPDATE; break;
         case A_UPDATE: s_pending = A_UPDATE; break;
         case A_SAVE: do_save(); break;
@@ -915,6 +950,24 @@ void views_confirmed(int act, int arg) { run(act, arg, NULL); }
 
 void views_number(int act, int arg, int32_t value) {
     switch (act) {
+        case A_SET_DIST:
+            if (value >= 0 && value <= 99999999) {
+                sv_seti(&g_sv, "save.multi.distance", km_bits((float)value));
+                sv_seti(&g_sv, "save.multi.card000.distance", km_bits((float)value));
+                ui_rebuild();
+                ui_toast(COL_GOOD, "Distance %ld km", (long)value);
+            }
+            break;
+        case A_SET_DISC: {
+            int64_t g = (int64_t)sv_geti(&g_sv, "save.multi.wins", 0) + sv_geti(&g_sv, "save.multi.losses", 0) + sv_geti(&g_sv, "save.multi.ties", 0) +
+                        sv_geti(&g_sv, "save.multi.quits", 0) + value;
+            if (g > INT32_MAX) { ui_toast(COL_BAD, "Too big: wins+losses+draws+drops+disconnects must stay under 2147483647"); break; }
+            sv_seti(&g_sv, "save.multi.games", (int32_t)g);
+            sv_seti(&g_sv, "save.multi.card000.games", (int32_t)g);
+            ui_rebuild();
+            ui_toast(COL_GOOD, "Disconnects %ld (Total battles %ld)", (long)value, (long)g);
+            break;
+        }
         case A_SET_RANK:
             if (value >= 1 && value <= GD_NUM_LEVELS) {
                 sv_seti(&g_sv, "save.multi.points", GD_XP[value - 1]);

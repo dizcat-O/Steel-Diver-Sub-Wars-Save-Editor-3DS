@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "size": 2438080,
-  "sha256": "2fb9685726b82613dfd0d97835a82f6dfedb201d12e1d0355b26a91609646bcc",
+  "sha256": "c76761eb3fdc0decba615c728131e68205097533432b7605fc50c7ef7facbecd",
   "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor.cia",
-  "notes": "Fix: crash when checking for updates from the Tools menu."
+  "notes": "Combat Record numbers now match what you edit: Disconnects and distance (km) editable; own card kept in step."
 }

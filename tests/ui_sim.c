@@ -238,6 +238,19 @@ int main(void) {
         free(chk);
     }
 
+    /* ---- the game shows Disconnects = games - wins - losses - ties - quits: editing it moves games ---- */
+    sv_seti(&g_sv, "save.multi.wins", 1740); sv_seti(&g_sv, "save.multi.losses", 183); sv_seti(&g_sv, "save.multi.ties", 14); sv_seti(&g_sv, "save.multi.quits", 99);
+    views_number(A_SET_DISC, 0, 99);
+    CHECK(sv_geti(&g_sv, "save.multi.games", -1) == 1740 + 183 + 14 + 99 + 99, "games = w+l+t+q+disconnects (%ld)", (long)sv_geti(&g_sv, "save.multi.games", -1));
+    CHECK(sv_geti(&g_sv, "save.multi.card000.games", -1) == sv_geti(&g_sv, "save.multi.games", -2), "card000 games follows");
+    ui_push(V_MULTI, 0); settle(30);
+    CHECK(find_row("Disconnects shown: 99") >= 0, "multiplayer view lists the Disconnects row");
+    ui_pop(); settle(30);
+
+    /* ---- distance is a float (km) in the save ---- */
+    views_number(A_SET_DIST, 0, 123);
+    { int32_t bits = sv_geti(&g_sv, "save.multi.distance", 0); float f; memcpy(&f, &bits, sizeof f); CHECK(f == 123.0f, "distance stored as float km (%f)", (double)f); }
+
     /* ---- quit flow ---- */
     ui_set_root(V_HOME, 0); settle_all();
     press(KEY_B);
