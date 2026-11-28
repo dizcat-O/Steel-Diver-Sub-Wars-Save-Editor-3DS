@@ -22,6 +22,7 @@ static char s_pending_name[SV_NAME_MAX];
 static int s_pending_stage;
 static const char *s_crew_enum[GD_NUM_CREW + 1];
 static char s_status[160] = "Opening the game's save...";
+static bool s_pick;            /* V_SOURCES shows the choice of copy (several found / asked) instead of the error page */
 
 #define RAW_PAGE 340
 
@@ -295,7 +296,16 @@ static void do_save(void) {
 
 void views_autoload(void) {
     views_rescan();
+    s_pick = false;
     bool tried = false;
+    int nvalid = 0;
+    for (int i = 0; i < s_nsrc; i++) if (s_srcs[i].valid) nvalid++;
+    if (nvalid > 1) {                                            /* e.g. a European and an American copy: never guess */
+        snprintf(s_status, sizeof s_status, "More than one copy of the game has a save: pick yours.");
+        s_pick = true;
+        ui_set_root(V_SOURCES, 0);
+        return;
+    }
     for (int i = 0; i < s_nsrc; i++) {
         if (!s_srcs[i].valid) continue;
         tried = true;
@@ -393,7 +403,21 @@ static const struct { const char *key, *label; } CARD_FIELDS[] = {
 /* ------------------------------------------------------------------ view builders */
 
 static void build_sources(View *v) {
-    /* only reached when the game's save could not be opened */
+    int valid = 0;
+    for (int i = 0; i < s_nsrc; i++) if (s_srcs[i].valid) valid++;
+    if (s_pick && valid > 0) {                                   /* several copies, or the user asked to switch */
+        set_title(v, "Choose your save");
+        row_info(v, "Pick the copy of the game you play:", "");
+        for (int i = 0; i < s_nsrc; i++) {
+            if (!s_srcs[i].valid) continue;
+            char hint[120];
+            snprintf(hint, sizeof hint, "%s. %s", s_srcs[i].detail, s_srcs[i].note);
+            row_action(v, s_srcs[i].label, A_PICK_SOURCE, i, hint);
+        }
+        row_action(v, "Scan again", A_RESCAN_ALL, 0, "Look for the game's saves again.");
+        row_action(v, "Quit", A_QUIT, 0, "Leave the editor");
+        return;
+    }
     set_title(v, "Save not found");
     row_info(v, "The game's save could not be opened.", "");
     row_info(v, "Is Steel Diver: Sub Wars installed and launched once?", "");
@@ -746,6 +770,7 @@ static void build_tools(View *v) {
     row_header(v, "BATCH");
     row_action(v, "Unlock EVERYTHING", A_EVERYTHING, 0, "Unlock all subs, crew and patterns, max the medals and totals. Continue?")->flags |= RF_DANGER;
     row_header(v, "SESSION");
+    row_action(v, "Choose save source...", A_GOTO_SOURCES, 0, "Switch between the copies of the game found on this console (shown: the one now open).");
     row_action(v, "Check for updates", A_CHECK_UPDATE, 0, "Look for a newer version of this editor (v" APP_VERSION " installed). It also checks at startup.");
     row_action(v, "About", A_ABOUT, 0, "");
     row_action(v, "Quit", A_QUIT, 0, "Leave the editor");
@@ -834,8 +859,13 @@ static void run(int act, int arg, Row *r) {
         case A_RESCAN:
             views_autoload();
             break;
+        case A_RESCAN_ALL:
+            views_rescan();
+            ui_rebuild();
+            break;
         case A_GOTO_SOURCES:
             views_rescan();
+            s_pick = true;
             ui_push(V_SOURCES, 0);
             break;
         case A_QUIT: g_quit = true; break;

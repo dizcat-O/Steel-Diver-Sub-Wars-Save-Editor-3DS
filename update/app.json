@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "1.1.3",
+  "version": "1.1.4",
   "size": 2438080,
-  "sha256": "7439fe13044dd59c780a513a04c3e39548ccaf2167efb8080adb29d67a66d6ca",
-  "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor-1.1.3.cia",
-  "notes": "Best win streak limited to 0-99 (the game hides the hull number above 99)."
+  "sha256": "67451721576273ef0d0b8e43ca9365509c69d2deb03f1ac666538ed5462332a2",
+  "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor-1.1.4.cia",
+  "notes": "Asks which copy of the game to edit when several have a save; shows the region (Europe/USA)."
 }

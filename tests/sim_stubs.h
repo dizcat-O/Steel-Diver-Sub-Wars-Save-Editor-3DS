@@ -72,12 +72,16 @@ static int n_store, n_backup;
 
 void fsio_init(void) {}
 void fsio_exit(void) {}
+static int g_two_src;
 int fsio_scan(SaveSource *out, int max) {
     (void)max;
-    memset(out, 0, sizeof *out);
-    out[0].kind = SRC_CONSOLE; strcpy(out[0].label, "Console save - CTR-N-JNUP"); strcpy(out[0].detail, "title 00040000000D7E00 (SD)");
+    memset(out, 0, sizeof *out * 2);
+    out[0].kind = SRC_CONSOLE; strcpy(out[0].label, "Console save - CTR-N-JNUP (Europe)"); strcpy(out[0].detail, "title 00040000000D7E00 (SD)");
     strcpy(out[0].note, "ok"); out[0].valid = true;
-    return 1;
+    if (!g_two_src) return 1;
+    out[1].kind = SRC_CONSOLE; strcpy(out[1].label, "Console save - CTR-N-JNUE (USA)"); strcpy(out[1].detail, "title 00040000000D7D00 (SD)");
+    strcpy(out[1].note, "ok"); out[1].valid = true; out[1].title = 0x00040000000D7D00ULL;
+    return 2;
 }
 static int g_load_fail;
 int fsio_load(const SaveSource *s, u8 **buf, u32 *len, char *err, size_t n) {

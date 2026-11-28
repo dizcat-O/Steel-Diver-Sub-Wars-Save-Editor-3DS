@@ -137,7 +137,17 @@ static void add_console(SaveSource *out, int *n, int max, u64 title, FS_MediaTyp
     s->kind = SRC_CONSOLE;
     s->title = title;
     s->media = media;
-    snprintf(s->label, sizeof s->label, "Console save%s%s", code && *code ? " - " : "", code ? code : "");
+    const char *region = "";                                   /* last letter of the product code CTR-N-JNU? */
+    if (code && strlen(code) >= 9) {
+        switch (code[8]) {
+            case 'P': region = " (Europe)"; break;
+            case 'E': region = " (USA)"; break;
+            case 'J': region = " (Japan)"; break;
+            case 'K': region = " (Korea)"; break;
+            default: break;
+        }
+    }
+    snprintf(s->label, sizeof s->label, "Console save%s%s%s", code && *code ? " - " : "", code ? code : "", region);
     snprintf(s->detail, sizeof s->detail, "title %08lX%08lX (%s)", (unsigned long)(title >> 32), (unsigned long)title,
              media == MEDIATYPE_SD ? "SD" : "NAND");
     u8 *b = NULL; u32 l = 0;

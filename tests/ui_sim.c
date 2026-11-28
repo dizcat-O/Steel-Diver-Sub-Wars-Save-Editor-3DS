@@ -251,6 +251,16 @@ int main(void) {
     views_number(A_SET_DIST, 0, 123);
     { int32_t bits = sv_geti(&g_sv, "save.multi.distance", 0); float f; memcpy(&f, &bits, sizeof f); CHECK(f == 123.0f, "distance stored as float km (%f)", (double)f); }
 
+    /* ---- two copies of the game with a save (EU + US): the editor must ask, not guess ---- */
+    g_two_src = 1;
+    views_autoload(); settle_all();
+    CHECK(view_id() == V_SOURCES, "two valid copies: the picker opens (view %d)", view_id());
+    CHECK(find_row("Console save - CTR-N-JNUP (Europe)") >= 0 && find_row("Console save - CTR-N-JNUE (USA)") >= 0, "both copies listed with their region");
+    CHECK(goto_row("Console save - CTR-N-JNUP (Europe)"), "select the European copy");
+    press(KEY_A); settle_all();
+    CHECK(g_loaded && view_id() == V_HOME && g_src.title != 0x00040000000D7D00ULL, "the chosen copy is loaded");
+    g_two_src = 0;
+
     /* ---- quit flow ---- */
     ui_set_root(V_HOME, 0); settle_all();
     press(KEY_B);
