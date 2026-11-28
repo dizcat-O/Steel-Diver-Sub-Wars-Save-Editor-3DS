@@ -301,6 +301,14 @@ void views_autoload(void) {
     int nvalid = 0;
     for (int i = 0; i < s_nsrc; i++) if (s_srcs[i].valid) nvalid++;
     if (nvalid > 1) {                                            /* e.g. a European and an American copy: never guess */
+        u64 rt; FS_MediaType rm;
+        if (fsio_recall_source(&rt, &rm))                        /* ...unless the user already told us which one */
+            for (int i = 0; i < s_nsrc; i++)
+                if (s_srcs[i].valid && s_srcs[i].kind == SRC_CONSOLE && s_srcs[i].title == rt && s_srcs[i].media == rm && load_source(&s_srcs[i])) {
+                    ui_set_root(V_HOME, 0);
+                    ui_toast(COL_GOOD, "%s (change it in Tools)", s_srcs[i].label);
+                    return;
+                }
         snprintf(s_status, sizeof s_status, "More than one copy of the game has a save: pick yours.");
         s_pick = true;
         ui_set_root(V_SOURCES, 0);
@@ -856,6 +864,7 @@ static void run(int act, int arg, Row *r) {
     switch (act) {
         case A_PICK_SOURCE:
             if (arg >= 0 && arg < s_nsrc && load_source(&s_srcs[arg])) {
+                if (s_srcs[arg].kind == SRC_CONSOLE) fsio_remember_source(s_srcs[arg].title, s_srcs[arg].media);
                 ui_set_root(V_HOME, 0);
                 ui_toast(COL_GOOD, "Loaded %s", g_src.label);
             }

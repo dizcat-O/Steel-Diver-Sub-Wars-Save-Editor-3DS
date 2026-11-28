@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "1.1.5",
-  "size": 2438080,
-  "sha256": "ab5cede76c9320875099af2a655cfd8e6cdeb8cfe9ec3cc5fb79ad961f87b8e9",
-  "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor-1.1.5.cia",
-  "notes": "Also looks for the game installed in the console memory (NAND) and lists copies without a save."
+  "version": "1.1.6",
+  "size": 2454464,
+  "sha256": "7d13f6c60e4a00ab0a76fa9bb9e896c7b22080ce9c30260c746953f4e4899227",
+  "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor-1.1.6.cia",
+  "notes": "Region names in the save list; remembers the copy you picked."
 }

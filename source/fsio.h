@@ -40,6 +40,10 @@ int fsio_scan(SaveSource *out, int max);
 int fsio_load(const SaveSource *src, u8 **buf, u32 *len, char *err, size_t errsz);
 int fsio_store(const SaveSource *src, const u8 *buf, u32 len, char *err, size_t errsz);
 
+/* the copy of the game the user picked last (title id + media), so the picker is only needed once */
+void fsio_remember_source(u64 title, FS_MediaType media);
+bool fsio_recall_source(u64 *title, FS_MediaType *media);
+
 /* backups under sdmc:/3ds/SteelDiverSaveEditor/backups */
 int fsio_backup(const char *tag, const u8 *buf, u32 len, char *path_out, size_t path_sz);
 int fsio_list_backups(BackupEntry *out, int max);

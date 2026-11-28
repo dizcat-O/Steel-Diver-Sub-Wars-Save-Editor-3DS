@@ -255,8 +255,8 @@ int main(void) {
     g_two_src = 1;
     views_autoload(); settle_all();
     CHECK(view_id() == V_SOURCES, "two valid copies: the picker opens (view %d)", view_id());
-    CHECK(find_row("Console save - CTR-N-JNUP (Europe)") >= 0 && find_row("Console save - CTR-N-JNUE (USA)") >= 0, "both copies listed with their region");
-    CHECK(goto_row("Console save - CTR-N-JNUP (Europe)"), "select the European copy");
+    CHECK(find_row("Europe - CTR-N-JNUP") >= 0 && find_row("USA - CTR-N-JNUE") >= 0, "both copies listed with their region");
+    CHECK(goto_row("Europe - CTR-N-JNUP"), "select the European copy");
     press(KEY_A); settle_all();
     CHECK(g_loaded && view_id() == V_HOME && g_src.title != 0x00040000000D7D00ULL, "the chosen copy is loaded");
     g_two_src = 0;

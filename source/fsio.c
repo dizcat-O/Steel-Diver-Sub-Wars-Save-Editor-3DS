@@ -140,14 +140,15 @@ static void add_console(SaveSource *out, int *n, int max, u64 title, FS_MediaTyp
     const char *region = "";                                   /* last letter of the product code CTR-N-JNU? */
     if (code && strlen(code) >= 9) {
         switch (code[8]) {
-            case 'P': region = " (Europe)"; break;
-            case 'E': region = " (USA)"; break;
-            case 'J': region = " (Japan)"; break;
-            case 'K': region = " (Korea)"; break;
+            case 'P': region = "Europe"; break;
+            case 'E': region = "USA"; break;
+            case 'J': region = "Japan"; break;
+            case 'K': region = "Korea"; break;
             default: break;
         }
     }
-    snprintf(s->label, sizeof s->label, "Console save%s%s%s", code && *code ? " - " : "", code ? code : "", region);
+    if (*region) snprintf(s->label, sizeof s->label, "%s - %s", region, code);       /* short: the list is narrow */
+    else snprintf(s->label, sizeof s->label, "Console save%s%s", code && *code ? " - " : "", code ? code : "");
     snprintf(s->detail, sizeof s->detail, "title %08lX%08lX (%s)", (unsigned long)(title >> 32), (unsigned long)title,
              media == MEDIATYPE_SD ? "SD" : "NAND");
     u8 *b = NULL; u32 l = 0;
@@ -160,6 +161,29 @@ static void add_console(SaveSource *out, int *n, int max, u64 title, FS_MediaTyp
     } else {
         snprintf(s->note, sizeof s->note, "%s", err);
     }
+}
+
+#define LAST_SRC APP_DIR "/last_source.txt"
+
+void fsio_remember_source(u64 title, FS_MediaType media) {
+    mkdir(APP_DIR, 0777);
+    FILE *f = fopen(LAST_SRC, "wb");
+    if (!f) return;
+    fprintf(f, "%08lX%08lX %d\n", (unsigned long)(title >> 32), (unsigned long)title, (int)media);
+    fclose(f);
+}
+
+bool fsio_recall_source(u64 *title, FS_MediaType *media) {
+    FILE *f = fopen(LAST_SRC, "rb");
+    if (!f) return false;
+    unsigned long hi = 0, lo = 0;
+    int m = -1;
+    int n = fscanf(f, "%8lX%8lX %d", &hi, &lo, &m);
+    fclose(f);
+    if (n != 3 || (m != (int)MEDIATYPE_SD && m != (int)MEDIATYPE_NAND)) return false;
+    *title = ((u64)hi << 32) | lo;
+    *media = (FS_MediaType)m;
+    return true;
 }
 
 int fsio_scan(SaveSource *out, int max) {
