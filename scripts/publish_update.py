@@ -14,6 +14,9 @@ mk = (ROOT / "Makefile").read_text()
 ver = ".".join(re.search(rf"VERSION_{p}\s*:=\s*(\d+)", mk).group(1) for p in ("MAJOR", "MINOR", "MICRO"))
 dst = ROOT / "update" / "SDSW-Save-Editor.cia"
 dst.parent.mkdir(exist_ok=True)
+elf = ROOT / "SDSW-Save-Editor.elf"
+if elf.is_file() and ("v" + ver).encode() not in elf.read_bytes() and ver.encode() not in elf.read_bytes():
+    sys.exit("the built program does not contain version " + ver + ": rebuild it first (clean the build folder)")
 shutil.copyfile(ROOT / "SDSW-Save-Editor.cia", dst)
 data = dst.read_bytes()
 (ROOT / "update" / "app.json").write_text(json.dumps({
