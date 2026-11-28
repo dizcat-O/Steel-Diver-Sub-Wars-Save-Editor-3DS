@@ -131,7 +131,7 @@ static int console_write(u64 title, FS_MediaType media, const u8 *buf, u32 len, 
 
 static void add_console(SaveSource *out, int *n, int max, u64 title, FS_MediaType media, const char *code) {
     if (*n >= max) return;
-    for (int i = 0; i < *n; i++) if (out[i].kind == SRC_CONSOLE && out[i].title == title) return;
+    for (int i = 0; i < *n; i++) if (out[i].kind == SRC_CONSOLE && out[i].title == title && out[i].media == media) return;
     SaveSource *s = &out[(*n)++];
     memset(s, 0, sizeof *s);
     s->kind = SRC_CONSOLE;
@@ -164,21 +164,25 @@ static void add_console(SaveSource *out, int *n, int max, u64 title, FS_MediaTyp
 
 int fsio_scan(SaveSource *out, int max) {
     int n = 0;
-    /* 1. installed copies of the game, found through their product code (CTR-N-JNU?) */
+    /* 1. installed copies of the game on the SD card and on the console's own memory (FBI can install to NAND),
+     *    found through their product code (CTR-N-JNU?) */
     if (s_am) {
-        u32 count = 0;
-        if (R_SUCCEEDED(AM_GetTitleCount(MEDIATYPE_SD, &count)) && count > 0 && count < 4096) {
-            u64 *ids = (u64 *)malloc(count * sizeof(u64));
-            u32 got = 0;
-            if (ids && R_SUCCEEDED(AM_GetTitleList(&got, MEDIATYPE_SD, count, ids))) {
-                for (u32 i = 0; i < got; i++) {
-                    if ((ids[i] >> 32) != 0x00040000u) continue;
-                    char code[16] = {0};
-                    if (R_SUCCEEDED(AM_GetTitleProductCode(MEDIATYPE_SD, ids[i], code)) && strncmp(code, "CTR-N-JNU", 9) == 0)
-                        add_console(out, &n, max, ids[i], MEDIATYPE_SD, code);
+        static const FS_MediaType medias[2] = { MEDIATYPE_SD, MEDIATYPE_NAND };
+        for (int m = 0; m < 2; m++) {
+            u32 count = 0;
+            if (R_SUCCEEDED(AM_GetTitleCount(medias[m], &count)) && count > 0 && count < 4096) {
+                u64 *ids = (u64 *)malloc(count * sizeof(u64));
+                u32 got = 0;
+                if (ids && R_SUCCEEDED(AM_GetTitleList(&got, medias[m], count, ids))) {
+                    for (u32 i = 0; i < got; i++) {
+                        if ((ids[i] >> 32) != 0x00040000u) continue;
+                        char code[16] = {0};
+                        if (R_SUCCEEDED(AM_GetTitleProductCode(medias[m], ids[i], code)) && strncmp(code, "CTR-N-JNU", 9) == 0)
+                            add_console(out, &n, max, ids[i], medias[m], code);
+                    }
                 }
+                free(ids);
             }
-            free(ids);
         }
     }
     /* 2. the title id of the EU release even if the lookup above failed */

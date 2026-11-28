@@ -409,10 +409,14 @@ static void build_sources(View *v) {
         set_title(v, "Choose your save");
         row_info(v, "Pick the copy of the game you play:", "");
         for (int i = 0; i < s_nsrc; i++) {
-            if (!s_srcs[i].valid) continue;
             char hint[120];
             snprintf(hint, sizeof hint, "%s. %s", s_srcs[i].detail, s_srcs[i].note);
-            row_action(v, s_srcs[i].label, A_PICK_SOURCE, i, hint);
+            if (s_srcs[i].valid) row_action(v, s_srcs[i].label, A_PICK_SOURCE, i, hint);
+            else {                                                  /* found but unusable: say why instead of hiding it */
+                char lab[60];
+                snprintf(lab, sizeof lab, "%s: no save", s_srcs[i].label);
+                row_info(v, lab, hint);
+            }
         }
         row_action(v, "Scan again", A_RESCAN_ALL, 0, "Look for the game's saves again.");
         row_action(v, "Quit", A_QUIT, 0, "Leave the editor");
