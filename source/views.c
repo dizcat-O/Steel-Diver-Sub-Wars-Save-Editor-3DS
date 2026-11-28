@@ -580,7 +580,8 @@ static void build_multi(View *v) {
             row_action(v, dl, A_SET_DIST, 0, "Edit the distance sailed, in whole kilometres (stored as a float, like the game does).");
             continue;
         }
-        row_int(v, MULTI_STATS[i].label, kf("save.multi.%s", MULTI_STATS[i].key), -1, 0, INT32_MAX, 1,
+        row_int(v, MULTI_STATS[i].label, kf("save.multi.%s", MULTI_STATS[i].key), -1, 0, !strcmp(MULTI_STATS[i].key, "topconsec") ? 99 : INT32_MAX, 1,
+                !strcmp(MULTI_STATS[i].key, "topconsec") ? "0 to 99. Above 99 the game hides the number (and any Hull Emblem) on the hull." :
                 !strcmp(MULTI_STATS[i].key, "quits") ? "Counted apart from the 'Disconnects' of the Combat Record screen." :
                 !strcmp(MULTI_STATS[i].key, "games") ? "The Combat Record shows Disconnects = battles - wins - losses - draws - drops." : "");
         if (!strcmp(MULTI_STATS[i].key, "quits")) {
@@ -599,7 +600,8 @@ static void build_multi(View *v) {
         { "save.multi.continent.random3", "Continent: random" }, { "save.multi.continent.skill3", "Continent: skill" },
     };
     for (size_t i = 0; i < sizeof extra / sizeof extra[0]; i++)
-        if (has_int(extra[i].k)) row_int(v, extra[i].l, extra[i].k, -1, 0, INT32_MAX, 1, "");
+        if (has_int(extra[i].k)) row_int(v, extra[i].l, extra[i].k, -1, 0, !strcmp(extra[i].k, "save.multi.topconsecsub") ? GD_NUM_SUBS - 1 : INT32_MAX, 1,
+                                         !strcmp(extra[i].k, "save.multi.topconsecsub") ? "Submarine type of the best streak (0 to the last type)." : "");
     row_header(v, "GAMES PER STAGE");
     static const char *pats[] = { "save.multi.stage%d.games", "save.multi.local.stage%d.games", "save.multi.friend.stage%d.games" };
     static const char *pl[] = { "Online stage %d", "Local stage %d", "Friend stage %d" };
