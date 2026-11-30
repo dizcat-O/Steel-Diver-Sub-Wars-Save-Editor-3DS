@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "1.1.6",
+  "version": "1.2.0",
   "size": 2454464,
-  "sha256": "7d13f6c60e4a00ab0a76fa9bb9e896c7b22080ce9c30260c746953f4e4899227",
-  "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor-1.1.6.cia",
-  "notes": "Region names in the save list; remembers the copy you picked."
+  "sha256": "02c56d0e75833233c117b89ce1eef42c2e9aad2398005ac92a336aacdc61cd1b",
+  "url": "https://raw.githubusercontent.com/dizcat-O/Steel-Diver-Sub-Wars-Save-Editor-3DS/main/update/SDSW-Save-Editor-1.2.0.cia",
+  "notes": "Submarines: shows the level each one needs and adds Keep Sub Unlocks to the Mod Manager so they stay usable at any level."
 }

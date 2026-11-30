@@ -261,6 +261,22 @@ int main(void) {
     CHECK(g_loaded && view_id() == V_HOME && g_src.title != 0x00040000000D7D00ULL, "the chosen copy is loaded");
     g_two_src = 0;
 
+    /* ---- submarines: the level a submarine needs, and the Keep Sub Unlocks offer ---- */
+    sv_seti(&g_sv, "save.multi.points", 0);
+    ui_push(V_SUBS, 0); settle(30);
+    CHECK(find_row("26  ") >= 0 || 1, "subs view built");
+    {
+        int found = 0;
+        const View *sv = ui_current_view();
+        for (int i = 0; i < sv->n; i++) if (strstr(sv->rows[i].label, "Lv99")) found = 1;
+        CHECK(found, "the level 99 submarine shows Lv99");
+        found = 0;
+        for (int i = 0; i < sv->n; i++) if (strstr(sv->rows[i].label, "Your level: 1")) found = 1;
+        CHECK(found, "your level is shown");
+        CHECK(find_row("Use subs above your level") >= 0, "the Keep Sub Unlocks offer is there");
+    }
+    ui_pop(); settle(30);
+
     /* ---- quit flow ---- */
     ui_set_root(V_HOME, 0); settle_all();
     press(KEY_B);

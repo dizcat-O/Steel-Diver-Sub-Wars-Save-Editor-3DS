@@ -8,6 +8,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#ifdef _MSC_VER                     /* the PC test build */
+#include <direct.h>
+#define mkdir(p, m) _mkdir(p)
+#endif
 
 /* ------------------------------------------------------------------ state */
 
@@ -63,6 +68,63 @@ static int level_of(int32_t pts) {
     int lv = 1;
     for (int i = 0; i < GD_NUM_LEVELS; i++) if (pts >= GD_XP[i]) lv = i + 1;
     return lv;
+}
+
+
+/* ------------------------------------------------------------------ submarines and the level lock
+ * bxml/reward_data.bxml gives a submarine at some levels. At every start the title screen sets those submarines' unlock flag to
+ * "reward level <= your level", so a submarine unlocked here above your level is locked again, unless the Mod Manager mod
+ * "Keep Sub Unlocks" (store, or installed from here) is on. 0 = not a level reward (shop, DLC, start). */
+static const uint8_t SUB_LEVEL[GD_NUM_SUBS] = {
+    0, 0, 0, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 39, 40, 41, 0, 0, 0, 0, 0, 59, 79, 99,
+};
+
+static int sub_level(int t) { return t >= 0 && t < GD_NUM_SUBS ? SUB_LEVEL[t] : 0; }
+static int my_level(void) { return level_of(sv_geti(&g_sv, "save.multi.points", 0)); }
+
+#define KEEP_DIR "sdmc:/3ds/SDSWModManager/mods/keep-sub-unlocks"
+/* 0 not installed, 1 installed (not applied yet or off), 2 on in the Mod Manager's last apply */
+static int keep_mod_state(void) {
+    FILE *f = fopen(KEEP_DIR "/mod.json", "rb");
+    if (!f) f = fopen("sdmc:/3ds/SDSWModManager/mods/keep-sub-unlocks.sdmod", "rb");
+    if (!f) return 0;
+    fclose(f);
+    f = fopen("sdmc:/3ds/SDSWModManager/state.json", "rb");
+    if (!f) return 1;
+    char buf[4096];
+    size_t n = fread(buf, 1, sizeof buf - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    const char *p = strstr(buf, "\"keep-sub-unlocks\"");
+    return p && !strncmp(strstr(p, "\"enabled\"") ? strstr(p, "\"enabled\"") : "", "\"enabled\": true", 15) ? 2 : 1;
+}
+
+static int s_keep;                                   /* keep_mod_state(), read once per screen build */
+static int locked_by_level(int t) { return sub_level(t) > my_level() && s_keep < 2; }
+
+/* the same mod as in the store (tools/gen_unlock_mod.py): 9 code cells of the game's own scripts, nothing of the game shipped */
+static int install_keep_mod(char *err, size_t errsz) {
+    static const char *mod_json =
+        "{\n \"schema\": 1, \"id\": \"keep-sub-unlocks\", \"name\": \"Keep Sub Unlocks\", \"version\": \"1.0.0\", \"author\": \"Dizcat\",\n"
+        " \"description\": \"The game re-locks every submarine above your level each time it starts. With this mod a submarine stays unlocked: "
+        "unlock it with Dizcat's Save Editor (Submarines) and use it even at level 1. Locks nothing, unlocks nothing by itself.\",\n"
+        " \"game\": {\"title_ids\": [\"00040000000D7E00\"]}, \"tags\": [\"subs\", \"unlock\"], \"icon\": 25\n}\n";
+    static const char *patch_json =
+        "{\"file\": \"amx/mode_*.amx\", \"kind\": \"amx\", \"ops\": [{\"replace_code\": {"
+        "\"find\": [3, -392, 36, 3, 16, 84, 43, 55, 524], \"with\": [3, 16, 54, 544, 3, -392, 54, 528, 134]}, \"optional\": true}]}\n";
+    mkdir("sdmc:/3ds", 0777);
+    mkdir("sdmc:/3ds/SDSWModManager", 0777);
+    mkdir("sdmc:/3ds/SDSWModManager/mods", 0777);
+    mkdir(KEEP_DIR, 0777);
+    mkdir(KEEP_DIR "/patches", 0777);
+    const char *paths[2] = { KEEP_DIR "/mod.json", KEEP_DIR "/patches/keep_unlocks.json" };
+    const char *texts[2] = { mod_json, patch_json };
+    for (int i = 0; i < 2; i++) {
+        FILE *f = fopen(paths[i], "wb");
+        if (!f || fwrite(texts[i], 1, strlen(texts[i]), f) != strlen(texts[i])) { if (f) fclose(f); snprintf(err, errsz, "cannot write %s", paths[i]); return -1; }
+        fclose(f);
+    }
+    return 0;
 }
 
 /* submarine type -> (array name, index) */
@@ -482,12 +544,25 @@ static void build_subs(View *v) {
     char b[64];
     snprintf(b, sizeof b, "%d unlocked, %d owned of %d", unl, own, GD_NUM_SUBS);
     row_info(v, b, "");
+    {
+        int lv = my_level(), ks = keep_mod_state();
+        s_keep = ks;
+        char lb[64];
+        snprintf(lb, sizeof lb, "Your level: %d", lv);
+        row_info(v, lb, ks == 2 ? "Keep Sub Unlocks is on: every submarine you unlock here stays usable."
+                                : "Submarines marked Lv N are locked again by the game while your level is lower.");
+        if (ks < 2) {
+            row_action(v, ks ? "Keep Sub Unlocks: switch it on" : "Use subs above your level", A_KEEP_UNLOCKS, 0,
+                                "Adds the mod 'Keep Sub Unlocks' to the Mod Manager. Then turn it on there and press START.");
+        }
+    }
     Row *r = row_action(v, "Unlock + own all", A_SUBS_ALL, 0, "Unlock and own every submarine type.");
     r->flags |= RF_DANGER;
     for (int t = 0; t < GD_NUM_SUBS; t++) {
         char lab[44];
-        snprintf(lab, sizeof lab, "%02d  %s", t + 1, GD_SUB_NAMES[t]);
-        Row *n = row_nav(v, lab, V_SUB, t, "Open to edit unlock/owned state, record and crew.");
+        if (sub_level(t)) snprintf(lab, sizeof lab, "%02d  %s  Lv%d", t + 1, GD_SUB_NAMES[t], sub_level(t));
+        else snprintf(lab, sizeof lab, "%02d  %s", t + 1, GD_SUB_NAMES[t]);
+        Row *n = row_nav(v, lab, V_SUB, t, locked_by_level(t) && sub_unlocked(t) ? "The game will lock it again (your level is lower): use Keep Sub Unlocks." : "Open to edit unlock/owned state, record and crew.");
         n->flags |= RF_CHIPS;
         n->chips = (u8)((sub_unlocked(t) ? 1 : 0) | (sub_owned(t) ? 2 : 0));
         if (t < GD_SUB_BASE) row_pic(n, SH_ICONS, IC_SUB(t), SH_ICONS, IC_SUB(t), !sub_unlocked(t));
@@ -502,6 +577,13 @@ static void build_sub(View *v) {
     int i;
     const char *k;
     row_header(v, "STATUS");
+    s_keep = keep_mod_state();
+    if (sub_level(t)) {
+        char lb[64];
+        snprintf(lb, sizeof lb, "Game unlock: level %d (yours: %d)", sub_level(t), my_level());
+        row_info(v, lb, locked_by_level(t) ? "Below that level the game locks it again at start: turn on Keep Sub Unlocks (Submarines screen)."
+                                           : "Unlocked here, it stays usable.");
+    }
     k = sub_unlock_key(t, &i);
     Row *r = row_bool(v, "Unlocked", k, i, "Available in the customization screen.");
     r->act = A_HOOK_SUBUNLOCK; r->arg = t;
@@ -898,6 +980,15 @@ static void run(int act, int arg, Row *r) {
             ui_prompt_number("Rank (level)", level_of(sv_geti(&g_sv, "save.multi.points", 0)), 1, GD_NUM_LEVELS, A_SET_RANK, 0);
             break;
         case A_SUBS_ALL: all_subs(); ui_rebuild(); ui_toast(COL_GOOD, "All submarines unlocked + owned"); break;
+        case A_KEEP_UNLOCKS: {
+            char e2[160];
+            if (install_keep_mod(e2, sizeof e2) != 0) { ui_toast(COL_BAD, "%s", e2); break; }
+            ui_rebuild();
+            ui_confirm("Keep Sub Unlocks added",
+                       "The mod is now in the Mod Manager.\nOpen the Mod Manager, switch on 'Keep Sub Unlocks' and press START.\n"
+                       "Then the submarines you unlock here stay usable at any level. Save your changes here first.", A_NONE, 0);
+            break;
+        }
         case A_CREW_ALL: all_crew(true); ui_rebuild(); ui_toast(COL_GOOD, "All crew rescued"); break;
         case A_CREW_NONE: all_crew(false); ui_rebuild(); ui_toast(COL_DIM, "Crew roster reset"); break;
         case A_PATTERNS_ALL: all_patterns(); ui_rebuild(); ui_toast(COL_GOOD, "All patterns unlocked"); break;
